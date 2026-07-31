@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>JMTC Browser</title>
+  <style>
+    body, html { 
+      margin: 0; padding: 0; width: 100%; height: 100%; 
+      overflow: hidden; background-color: #121214;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; 
+    }
+    .browser-container { display: flex; flex-direction: column; width: 100%; height: 100vh; }
+    
+    .toolbar { 
+      background-color: #1e1e24; padding: 8px 12px; 
+      display: flex; align-items: center; gap: 8px; position: relative; flex-shrink: 0; 
+    }
+    .nav-btn { background: #2d2d34; color: #ffffff; border: none; border-radius: 4px; padding: 6px 12px; cursor: pointer; font-size: 14px; }
+    .nav-btn:hover { background: #3e3e46; }
+    
+    #url-bar { flex-grow: 1; background-color: #2d2d34; border: 1px solid #3e3e46; border-radius: 4px; color: white; padding: 6px 10px; font-size: 14px; outline: none; }
+    #url-bar:focus { border-color: #27ae60; }
+    #go-btn { background: #27ae60; color: white; border: none; border-radius: 4px; padding: 6px 14px; cursor: pointer; font-weight: bold; font-size: 14px; }
+    #go-btn:hover { background: #219653; }
+    #menu-btn { background: none; color: white; border: none; font-size: 20px; cursor: pointer; padding: 0 8px; line-height: 1; }
+    #menu-btn:hover { color: #27ae60; }
+    
+    .dropdown-menu { display: none; position: absolute; right: 12px; top: 42px; background-color: #1e1e24; border: 1px solid #3e3e46; border-radius: 6px; width: 180px; z-index: 100; box-shadow: 0 4px 15px rgba(0,0,0,0.5); padding: 4px 0; }
+    .dropdown-item { width: 100%; background: none; border: none; color: white; text-align: left; padding: 10px 16px; font-size: 14px; cursor: pointer; }
+    .dropdown-item:hover { background-color: #2d2d34; color: #27ae60; }
+    
+    .tabs-bar { background-color: #141416; display: flex; align-items: flex-end; padding: 4px 8px 0 8px; gap: 4px; border-bottom: 1px solid #1e1e24; flex-shrink: 0; }
+    .tab-element { background-color: #1e1e24; color: #888; border: 1px solid #2d2d34; border-bottom: none; border-radius: 6px 6px 0 0; padding: 6px 14px; font-size: 12px; cursor: pointer; display: flex; align-items: center; gap: 10px; max-width: 150px; min-width: 80px; transition: all 0.15s; }
+    .tab-element.active { background-color: #121214; color: white; font-weight: 500; border-color: #2d2d34; padding-bottom: 7px; margin-bottom: -1px; }
+    .tab-element .tab-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex-grow: 1; }
+    .tab-element .close-tab-btn { background: none; border: none; color: #666; cursor: pointer; padding: 0; font-size: 10px; }
+    .tab-element .close-tab-btn:hover { color: #e74c3c; }
+    .new-tab-btn { background: #1e1e24; color: white; border: 1px solid #2d2d34; border-radius: 4px; padding: 4px 10px; margin-bottom: 4px; cursor: pointer; font-size: 12px; }
+    .new-tab-btn:hover { background: #2d2d34; border-color: #27ae60; }
+    
+    .bookmarks-bar { background-color: #18181c; padding: 4px 12px; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid #25252b; overflow-x: auto; flex-shrink: 0; }
+    .bookmark-chip { background: #23232a; color: #d0d0d0; border: 1px solid #2d2d34; border-radius: 4px; padding: 4px 10px; font-size: 12px; cursor: pointer; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+    .bookmark-chip:hover { border-color: #27ae60; color: white; }
+    .remove-bm { background: none; border: none; color: #888; cursor: pointer; padding: 0; font-size: 10px; }
+    .remove-bm:hover { color: #e74c3c; }
+    
+    /* Strict viewport structural constraints layout flex stretch mapping */
+    .viewport-area { flex-grow: 1; width: 100%; height: 100%; position: relative; display: flex; }
+    #webviews-container { width: 100%; height: 100%; display: flex; flex-grow: 1; }
+    
+    webview { width: 100%; height: 100%; display: none; background-color: white; border: none; }
+    webview.active { display: flex; flex-grow: 1; }
+
+    #shortcut-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 102; justify-content: center; align-items: center; }
+    .modal-content { background: #1e1e24; padding: 25px; border-radius: 12px; width: 320px; border: 1px solid #3e3e46; box-shadow: 0 4px 20px rgba(0,0,0,0.5); }
+    .modal-content h3 { margin-top: 0; color: white; margin-bottom: 15px; }
+    .modal-input { width: 100%; padding: 10px; margin-bottom: 12px; background: #121214; border: 1px solid #2d2d34; border-radius: 6px; color: white; box-sizing: border-box; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 5px; }
+    .btn-save { background: #27ae60; color: white; border: none; padding: 8px 16px; border-radius: 4px; cursor: pointer; }
+    .btn-cancel { background: #3e3e46; color: white; border: none; padding: 8px 16px; border-radius: 4px; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div class="browser-container">
+    <div class="toolbar">
+      <button class="nav-btn" id="home-btn">🇹🇷</button>
+      <button class="nav-btn" id="back-btn">⬅</button>
+      <input type="text" id="url-bar" value="" placeholder="Search or type web address...">
+      <button id="go-btn">Go</button>
+      <button id="menu-btn">⋮</button>
+      <div id="more-dropdown" class="dropdown-menu">
+        <button class="dropdown-item" id="bookmark-menu-item">Bookmark This Page</button>
+        <button class="dropdown-item" id="wiki-menu-item">JMTC Wiki</button>
+        <button class="dropdown-item" id="about-menu-item">About App</button>
+      </div>
+    </div>
+    <div class="tabs-bar">
+      <div id="tabs-container" style="display: flex; gap: 4px;"></div>
+      <button class="new-tab-btn" id="new-tab-btn">+</button>
+    </div>
+    <div class="bookmarks-bar" id="bookmarks-shelf"></div>
+    <div class="viewport-area">
+      <div id="webviews-container"></div>
+    </div>
+  </div>
+  <div id="shortcut-modal">
+    <div class="modal-content">
+      <h3>Add Custom Website</h3>
+      <input type="text" id="site-name" class="modal-input" placeholder="Website Name (e.g. Google)">
+      <input type="text" id="site-url" class="modal-input" placeholder="URL Address (e.g. google.com)">
+      <div class="modal-actions">
+        <button class="btn-cancel" id="close-modal-btn">Cancel</button>
+        <button class="btn-save" id="save-shortcut-btn">Add Site</button>
+      </div>
+    </div>
+  </div>
+  <script src="renderer.js"></script>
+</body>
+</html>

@@ -1,0 +1,32 @@
+{
+  "name": "jmtc-browser",
+  "version": "1.0.0",
+  "description": "Custom browser bundle built with Electron",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "pack-mac": "electron-builder --mac dmg",
+    "pack-win": "electron-builder --win nsis"
+  },
+  "devDependencies": {
+    "electron": "^30.0.0",
+    "electron-builder": "^24.0.0"
+  },
+  "build": {
+    "appId": "com.jmtc.browser",
+    "productName": "JMTC Browser",
+    "mac": {
+      "icon": "assets/icon.icns",
+      "target": ["dmg"]
+    },
+    "win": {
+      "icon": "assets/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64", "arm64"]
+        }
+      ]
+    }
+  }
+}
